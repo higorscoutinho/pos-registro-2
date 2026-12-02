@@ -602,6 +602,16 @@
   .an-item small{display:block;color:var(--muted);font-size:11px;margin-top:2px;}
   .an-item .x{border:0;background:none;color:var(--muted);cursor:pointer;font-size:15px;padding:2px 6px;border-radius:6px;} .an-item .x:hover{background:var(--red-bg);color:var(--red-text);}
   .an-empty{color:var(--muted);padding:18px 4px;font-size:13.5px;}
+
+  .an-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px;margin-bottom:16px;box-shadow:var(--shadow);}
+  .an-bar input{min-width:0;} #anCli{flex:0 1 260px;} #anTxt{flex:1 1 280px;} #anBusca{flex:0 1 200px;margin-left:auto;}
+  .an-grid{columns:3 290px;column-gap:16px;}
+  .an-bal{break-inside:avoid;background:var(--card);border:1px solid var(--border);border-radius:18px;padding:14px 14px 10px;margin:0 0 16px;box-shadow:var(--shadow);position:relative;}
+  .an-bal::after{content:"";position:absolute;left:26px;bottom:-9px;width:16px;height:16px;background:var(--card);border-right:1px solid var(--border);border-bottom:1px solid var(--border);transform:rotate(45deg);border-radius:0 0 4px 0;display:none;}
+  .an-nome{display:inline-block;background:var(--navy-2);color:#fff;font-weight:700;font-size:13px;padding:4px 12px;border-radius:999px;margin-bottom:8px;}
+  .an-bal .an-item{padding:6px 0;} .an-bal .an-item:last-of-type{border-bottom:0;}
+  .an-mais{width:100%;border:0;border-top:1px dashed var(--border);background:none;color:var(--text);padding:8px 2px 2px;font-size:13px;outline:none;}
+  .an-mais::placeholder{color:var(--muted);}
 </style>
 </head>
 <body>
@@ -739,16 +749,17 @@
       <div class="topbar">
         <div>
           <h2>Anotações por cliente</h2>
-          <div class="sub">Uma lista de observações para cada cliente</div>
+          <div class="sub">Um balão por cliente — escolha o cliente, escreva e pressione Enter</div>
         </div>
       </div>
-      <div class="an-wrap">
-        <div class="an-card">
-          <input id="anBusca" class="an-search" type="text" placeholder="Buscar cliente…">
-          <div class="an-clients" id="anClientes"></div>
-        </div>
-        <div class="an-card" id="anMain"></div>
+      <div class="an-bar">
+        <input id="anCli" list="anCliLista" type="text" placeholder="Cliente…" autocomplete="off">
+        <datalist id="anCliLista"></datalist>
+        <input id="anTxt" type="text" placeholder="Anotação… (Enter para adicionar)">
+        <button class="btn btn-gold" id="anAdd" type="button">Adicionar</button>
+        <input id="anBusca" type="text" placeholder="Filtrar balões…">
       </div>
+      <div class="an-grid" id="anGrid"></div>
     </section>
 
     <!-- BOARD VIEW -->
@@ -1668,18 +1679,31 @@ function setSyncStatus(status, detail){
   }
 }
 
+
+/* Lista inicial de clientes (sem honorários) e etapas padrão: usadas na primeira abertura se a planilha ainda estiver vazia. */
+const CLIENTES_BASE = [["INDUSTRIAL", "X", 0], ["PST", "200,52", 1], ["ANACOM", "350", 1], ["FLIR", "T", 1], ["CMS (CALISUL)", "X", 0], ["AVS", "T", 1], ["RDM", "150", 1], ["ELETRO TOMASONI", "X", 1], ["SHORELINE", "X", 1], ["MAST", "X", 1], ["ANTONIO C DE LIMA", "X", 1], ["CLEAN", "X", 1], ["CROMATEC", "X", 1], ["VECTORA", "T", 1], ["IZT", "X", 1], ["AMERIJET", "T", 1], ["RATEC", "X", 1], ["ALFA", "X", 1], ["AUDIO", "X", 1], ["HAILO", "T", 1], ["EDASIM", "350", 1], ["JHV", "X", 1], ["BRASIL INSCPECT", "X", 1], ["LUMINACRIL", "X", 0], ["JLG", "X", 1], ["MARF", "T", 1], ["AUTOMAX", "T", 1], ["JK", "X", 1], ["ARTH WIND", "X", 1], ["INSTRUKON", "X", 1], ["FRAM", "T", 1], ["MUSICAL CORDAS", "X", 1], ["LUPEZ", "X", 1], ["AFIADORA", "T", 1], ["ACCIONA - NOTA P/ ACRIMEX", "T", 1], ["AP TRADE", "T", 1], ["ARCTEST", "T", 1], ["BARUCK", "X", 1], ["BRASIL PROJEÇÃO", "X", 1], ["BRUNA PAINEIS", "T", 1], ["BLAUSTER / BLT", "X", 1], ["CARLOS EDUARDO (CADU) (( DONO DA ONLIGHT ))", "T", 1], ["CAPAZ", "T", 1], ["CAPITÓLIO / CSB COMÉRCIO", "X", 1], ["CASCO", "X", 1], ["CENTOPE", "T", 1], ["CARIOLANDO", "X", 1], ["CONSERLUVAS", "T", 1], ["CONFORMETAL", "T", 1], ["COWBOY WINNER", "X", 1], ["DCD MED", "X", 1], ["DERMA", "T", 1], ["DILUMIX", "1033,23", 1], ["DHL TEC", "X", 1], ["DSK", "T", 1], ["EFFICIENT COMEX", "X", 1], ["EMPACK", "X", 1], ["END INSPECTION (( RA SERVIÇOS ))", "X", 1], ["E-SERVICE", "X", 1], ["EXATA AUTOMAÇÃO", "X", 1], ["EXMAX", "X", 1], ["ELETRONIC CAMBUI", "X", 1], ["FATOR COMEX", "X", 1], ["FAVORETTO", "T", 1], ["FEV / ACRIMEX", "T", 1], ["GEODADOS", "T", 1], ["GI CARD", "X", 1], ["GUIMAT", "X", 1], ["GRADITEC", "X", 1], ["H-IMPEX", "X", 1], ["HIDRAMÁTICO", "T", 1], ["HIDROMARES", "X", 1], ["ICF", "T", 1], ["I.S.A", "X", 1], ["IMAI", "T", 1], ["KPOLTEC", "T", 1], ["KUBIKA", "T", 1], ["LABORALTEC", "435", 1], ["LABSIS / ANACOM / EDASIM", "T", 1], ["MAN-FER", "T", 1], ["MAGVENTURE", "500", 1], ["MELUTEX", "T", 1], ["MDM", "X", 1], ["MIDAS", "150", 1], ["M M X COM. RECUP.", "T", 1], ["MV STORE", "X", 1], ["NETZ - NOTA PARA ACRIMEX", "T", 1], ["NBX", "T", 1], ["OMETTO", "X", 1], ["ONE LINEA - NOTA P/ ACRIMEX", "T", 1], ["ONLIGHT (( EMPRESA DO CADU ))", "T", 1], ["PRINT DREAMS", "X", 1], ["SOROCABA REFRESCO", "X", 1], ["RA TEC / ILB TEC", "X", 1], ["RC BARRETO", "X", 1], ["RVL", "T", 1], ["SAUAD", "T", 1], ["SANVIX", "T", 1], ["SEALMAKER", "T", 1], ["SKYLANE", "150", 1], ["SOGRADE", "T", 1], ["STRACK", "400", 1], ["SUD COMÉRCIO E IMPORTAÇÃO LTD", "X", 1], ["TE ANALÍTICA", "T", 1], ["UPS", "X", 1], ["ACRIMEX - VERPEC / LEON", "T", 1], ["VOL QUIMICA", "T", 1], ["WASTEC - NOTA P/ ACRIMEX", "T", 1], ["WNA-IKEDA", "X", 1], ["WELCOME", "X", 1], ["ZHONE", "T", 1], ["JAIR", "X", 1]];
+const ETAPAS_BASE = [{"id": "desembaraco", "label": "Aguardando desembaraço", "color": "#94A3B8", "sectionBreakAfter": true}, {"id": "mue2z8zbyhxot", "label": "Dossiê", "color": "#EC4899"}, {"id": "notafiscal", "label": "Aguardando nota fiscal", "color": "#38BDF8"}, {"id": "carregamento", "label": "Aguardando carregamento", "color": "#8B5CF6"}, {"id": "despesas", "label": "Aguardando outras despesas", "color": "#F97316"}, {"id": "faturamento", "label": "Aguardando faturamento", "color": "#C9A227"}, {"id": "vidotti", "label": "Aguardando Vidotti conferir", "color": "#14B8A6", "sectionBreakAfter": true, "section": 1}, {"id": "jaque", "label": "Aguardando Jaque faturar", "color": "#16A34A", "section": 1}, {"id": "mue3xspy7c4zt", "label": "Canais diferentes de verde", "color": "#0EA5E9", "noteOnly": true, "section": 3}, {"id": "mugw88spjfuic", "label": "RETIRAR ORIGINAIS", "color": "#F43F5E", "noteOnly": true, "section": 3}];
+function semearInicial(){
+  if(state.clients.length) return false;
+  state.clients = CLIENTES_BASE.map(c=>({id:uid(), nome:c[0], modalidade:c[1], retiraOriginais:c[2]===1, honorario:'', info:'', responsavel:''}));
+  if(!state.processes.length) state.stages = ETAPAS_BASE.map(x=>({...x}));
+  return true;
+}
+
 async function init(){
+  if(!API_URL){ if(semearInicial()) localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); renderAll(); setSyncStatus(); return; }
   renderAll();
-  if(!API_URL){ setSyncStatus(); return; }
   setSyncStatus('syncing');
   try{
     const resp = await fetch(API_URL, {method:'GET'});
     const remote = await resp.json();
     state = normalizeState(remote);
+    const semeou = semearInicial();
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     renderAll();
-    setSyncStatus('ok');
+    if(semeou){ persist(); toast('Lista de clientes carregada ✓'); } else setSyncStatus('ok');
   }catch(e){
+    if(semearInicial()){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); renderAll(); }
     setSyncStatus('error', 'sem conexão');
     toast('Não consegui carregar do Google Sheets — mostrando os dados salvos localmente');
   }
@@ -1726,39 +1750,52 @@ function toast(msg){
 }
 
 
-/* ============ ANOTAÇÕES POR CLIENTE ============ */
-let anSel = '';
+/* ============ ANOTAÇÕES POR CLIENTE (balões) ============ */
 function anDoCliente(id){ return (state.anotacoes||[]).filter(a=>a.clienteId===id).sort((x,y)=>String(x.criadoEm).localeCompare(String(y.criadoEm))); }
+function anAchaCliente(nome){ const n = String(nome||'').trim().toLowerCase(); return n ? state.clients.find(c=>c.nome.toLowerCase()===n) : null; }
 function renderAnotacoes(){
-  const lista = document.getElementById('anClientes'); if(!lista) return;
+  const grid = document.getElementById('anGrid'); if(!grid) return;
+  const dl = document.getElementById('anCliLista');
+  dl.innerHTML = state.clients.slice().sort((a,b)=>a.nome.localeCompare(b.nome)).map(c=>`<option value="${escAttr(c.nome)}">`).join('');
   const q = (document.getElementById('anBusca').value||'').trim().toLowerCase();
-  const cs = state.clients.slice().sort((a,b)=>a.nome.localeCompare(b.nome)).filter(c=>!q || c.nome.toLowerCase().includes(q));
-  if(anSel && !state.clients.some(c=>c.id===anSel)) anSel = '';
-  lista.innerHTML = cs.map(c=>{ const n = anDoCliente(c.id).length; return `<button class="an-cli ${c.id===anSel?'on':''}" data-an="${escAttr(c.id)}"><span>${esc(c.nome)}</span><span class="n">${n||''}</span></button>`; }).join('') || '<div class="an-empty">Nenhum cliente.</div>';
-  const main = document.getElementById('anMain'); const cli = state.clients.find(c=>c.id===anSel);
-  if(!cli){ main.innerHTML = '<div class="an-empty">Escolha um cliente na lista ao lado para ver e adicionar anotações.</div>'; return; }
-  const itens = anDoCliente(cli.id);
-  main.innerHTML = `<div class="an-head"><h3>${esc(cli.nome)}</h3><button class="btn btn-sm btn-ghost" id="anCopiar" type="button">Copiar lista</button></div>
-    <div class="an-add"><input id="anNova" type="text" placeholder="Nova anotação… (Enter para adicionar)"><button class="btn btn-gold" id="anAdd" type="button">Adicionar</button></div>
-    ${itens.length ? itens.map(a=>`<div class="an-item" data-id="${escAttr(a.id)}"><span class="b">•</span><div style="flex:1;"><div class="t" contenteditable="true" spellcheck="true">${esc(a.texto)}</div><small>${a.criadoEm?new Date(a.criadoEm).toLocaleDateString('pt-BR'):''}</small></div><button class="x" title="Apagar" type="button">✕</button></div>`).join('') : '<div class="an-empty">Nenhuma anotação ainda para este cliente.</div>'}`;
+  const ids = [...new Set((state.anotacoes||[]).map(a=>a.clienteId))];
+  const cs = ids.map(id=>state.clients.find(c=>c.id===id)).filter(Boolean).sort((a,b)=>a.nome.localeCompare(b.nome))
+    .filter(c=>!q || c.nome.toLowerCase().includes(q) || anDoCliente(c.id).some(a=>a.texto.toLowerCase().includes(q)));
+  if(!cs.length){ grid.innerHTML = '<div class="an-empty">'+(q?'Nenhum balão encontrado.':'Nenhuma anotação ainda. Escolha um cliente acima, escreva e pressione Enter — o balão do cliente aparece aqui.')+'</div>'; return; }
+  grid.innerHTML = cs.map(c=>`<div class="an-bal" data-cli="${escAttr(c.id)}">
+      <div class="an-nome">${esc(c.nome)}</div>
+      ${anDoCliente(c.id).map(a=>`<div class="an-item" data-id="${escAttr(a.id)}"><span class="b">•</span><div style="flex:1;"><div class="t" contenteditable="true" spellcheck="true">${esc(a.texto)}</div></div><button class="x" title="Apagar" type="button">✕</button></div>`).join('')}
+      <input class="an-mais" type="text" placeholder="+ adicionar anotação (Enter)">
+    </div>`).join('');
 }
-function anAdicionar(){
-  const inp = document.getElementById('anNova'); if(!inp) return; const t = inp.value.trim(); if(!t || !anSel) return;
-  state.anotacoes.push({id:uid(), clienteId:anSel, texto:t, criadoEm:new Date().toISOString()}); persist(); renderAnotacoes();
-  const n = document.getElementById('anNova'); if(n) n.focus();
+function anAdicionar(clienteId, texto){
+  const t = String(texto||'').trim(); if(!clienteId || !t) return false;
+  state.anotacoes.push({id:uid(), clienteId, texto:t, criadoEm:new Date().toISOString()}); persist(); return true;
+}
+function anAdicionarDaBarra(){
+  const cli = anAchaCliente(document.getElementById('anCli').value), txt = document.getElementById('anTxt');
+  if(!cli){ toast('Escolha um cliente da lista'); document.getElementById('anCli').focus(); return; }
+  if(!txt.value.trim()){ txt.focus(); return; }
+  anAdicionar(cli.id, txt.value); txt.value = ''; renderAnotacoes(); txt.focus();
 }
 document.getElementById('anBusca').addEventListener('input', renderAnotacoes);
-document.getElementById('anClientes').addEventListener('click', ev=>{ const b = ev.target.closest('[data-an]'); if(!b) return; anSel = b.dataset.an; renderAnotacoes(); });
-document.getElementById('anMain').addEventListener('click', ev=>{
-  if(ev.target.id==='anAdd') return anAdicionar();
-  if(ev.target.id==='anCopiar'){ const cli = state.clients.find(c=>c.id===anSel); const txt = (cli?cli.nome+':\n':'')+anDoCliente(anSel).map(a=>'- '+a.texto).join('\n'); navigator.clipboard.writeText(txt).then(()=>toast('Lista copiada ✓')); return; }
-  const x = ev.target.closest('.x'); if(x){ const id = x.closest('.an-item').dataset.id; if(!confirm('Apagar esta anotação?')) return; state.anotacoes = state.anotacoes.filter(a=>a.id!==id); persist(); renderAnotacoes(); }
+document.getElementById('anAdd').addEventListener('click', anAdicionarDaBarra);
+document.getElementById('anTxt').addEventListener('keydown', ev=>{ if(ev.key==='Enter'){ ev.preventDefault(); anAdicionarDaBarra(); } });
+document.getElementById('anCli').addEventListener('keydown', ev=>{ if(ev.key==='Enter'){ ev.preventDefault(); document.getElementById('anTxt').focus(); } });
+document.getElementById('anGrid').addEventListener('click', ev=>{
+  const x = ev.target.closest('.x'); if(!x) return;
+  const id = x.closest('.an-item').dataset.id; if(!confirm('Apagar esta anotação?')) return;
+  state.anotacoes = state.anotacoes.filter(a=>a.id!==id); persist(); renderAnotacoes();
 });
-document.getElementById('anMain').addEventListener('keydown', ev=>{ if(ev.target.id==='anNova' && ev.key==='Enter'){ ev.preventDefault(); anAdicionar(); } if(ev.target.classList && ev.target.classList.contains('t') && ev.key==='Enter' && !ev.shiftKey){ ev.preventDefault(); ev.target.blur(); } });
-document.getElementById('anMain').addEventListener('focusout', ev=>{
-  if(!(ev.target.classList && ev.target.classList.contains('t'))) return;
-  const id = ev.target.closest('.an-item').dataset.id; const a = state.anotacoes.find(x=>x.id===id); if(!a) return;
-  const novo = ev.target.innerText.trim(); if(!novo){ ev.target.innerText = a.texto; return; }
+document.getElementById('anGrid').addEventListener('keydown', ev=>{
+  const t = ev.target;
+  if(t.classList.contains('an-mais') && ev.key==='Enter'){ ev.preventDefault(); const cid = t.closest('.an-bal').dataset.cli; if(anAdicionar(cid, t.value)){ renderAnotacoes(); const novo = document.querySelector('.an-bal[data-cli="'+cid+'"] .an-mais'); if(novo) novo.focus(); } }
+  if(t.classList.contains('t') && ev.key==='Enter' && !ev.shiftKey){ ev.preventDefault(); t.blur(); }
+});
+document.getElementById('anGrid').addEventListener('focusout', ev=>{
+  const t = ev.target; if(!t.classList.contains('t')) return;
+  const id = t.closest('.an-item').dataset.id, a = state.anotacoes.find(x=>x.id===id); if(!a) return;
+  const novo = t.innerText.trim(); if(!novo){ t.innerText = a.texto; return; }
   if(novo!==a.texto){ a.texto = novo; persist(); }
 });
 
